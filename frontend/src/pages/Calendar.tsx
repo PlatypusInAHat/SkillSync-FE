@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react'
-import { Calendar as AntCalendar, Badge, Modal, Form, Input, DatePicker, Button, message, Typography, Space, Card, List, Select, InputNumber } from 'antd'
-import { CalendarOutlined, PlusOutlined, ClockCircleOutlined, BellOutlined } from '@ant-design/icons'
+import { Calendar as AntCalendar, Badge, Modal, Form, Input, DatePicker, Button, message, Typography, Select } from 'antd'
+import { PlusOutlined, LeftOutlined, RightOutlined, BellOutlined, SearchOutlined } from '@ant-design/icons'
 import type { Dayjs } from 'dayjs'
 import dayjs from 'dayjs'
 import api from '../services/api'
 
-const { Title, Paragraph, Text } = Typography
+const { Text } = Typography
 
 type LearningEvent = {
   event_id: string
@@ -23,6 +23,7 @@ const Calendar: React.FC = () => {
   const [events, setEvents] = useState<LearningEvent[]>([])
   const [modalVisible, setModalVisible] = useState(false)
   const [selectedDate, setSelectedDate] = useState<Dayjs>(dayjs())
+  const [currentWeek, setCurrentWeek] = useState<Dayjs>(dayjs())
   const [modules, setModules] = useState<any[]>([])
   const [form] = Form.useForm()
 
@@ -31,7 +32,7 @@ const Calendar: React.FC = () => {
       const res = await api.get('/api/roadmaps')
       const roadmaps = res.data?.data || []
       const allModules: any[] = []
-      
+
       for (const roadmap of roadmaps.slice(0, 3)) {
         const detailRes = await api.get(`/api/roadmaps/${roadmap.roadmap_id}`)
         const roadmapModules = detailRes.data?.data?.modules || []
@@ -40,7 +41,7 @@ const Calendar: React.FC = () => {
           roadmap_title: roadmap.title
         })))
       }
-      
+
       setModules(allModules)
     } catch (err) {
       console.error('Failed to load modules:', err)
@@ -74,7 +75,7 @@ const Calendar: React.FC = () => {
         reminder_minutes: values.reminder_minutes,
         status: 'planned'
       })
-      message.success('Sự kiện đã được tạo và nhắc nhở đã được đặt!')
+      message.success('Sự kiện đã được tạo!')
       setModalVisible(false)
       form.resetFields()
       fetchEvents()
@@ -83,68 +84,287 @@ const Calendar: React.FC = () => {
     }
   }
 
-  const dateCellRender = (value: Dayjs) => {
-    const listData = events.filter((e) =>
-      dayjs(e.start_utc).isSame(value, 'day')
-    )
-    return (
-      <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-        {listData.map((item) => (
-          <li key={item.event_id} style={{ marginBottom: 4 }}>
-            <Badge 
-              status={item.status === 'done' ? 'success' : item.status === 'missed' ? 'error' : 'processing'} 
-              text={<Text ellipsis style={{ fontSize: 12 }}>{item.title}</Text>} 
-            />
-          </li>
-        ))}
-      </ul>
-    )
+  // Get week days
+  const getWeekDays = () => {
+    const startOfWeek = currentWeek.startOf('week')
+    return Array.from({ length: 7 }, (_, i) => startOfWeek.add(i, 'day'))
   }
 
-  const upcomingEvents = events
-    .filter(e => dayjs(e.start_utc).isAfter(dayjs()))
-    .sort((a, b) => dayjs(a.start_utc).valueOf() - dayjs(b.start_utc).valueOf())
-    .slice(0, 5)
+  const weekDays = getWeekDays()
+  const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
+
+  // Get events for a specific day
+  const getEventsForDay = (day: Dayjs) => {
+    return events.filter(e => dayjs(e.start_utc).isSame(day, 'day'))
+  }
+
+  // Event colors
+  const eventColors = ['#4285f4', '#0f9d58', '#f4b400', '#db4437', '#673ab7', '#009688']
 
   return (
-    <div>
-      <div style={{ marginBottom: 24 }}>
-        <Title level={2}>Learning Calendar</Title>
-        <Paragraph>Schedule and track your learning events</Paragraph>
+    <div style={{ display: 'flex', height: 'calc(100vh - 64px)', background: 'white' }}>
+      {/* Left Sidebar */}
+      <div style={{
+        width: '256px',
+        borderRight: '1px solid #dadce0',
+        padding: '16px',
+        flexShrink: 0
+      }}>
+        {/* Create Button */}
+        <Button
+          onClick={() => setModalVisible(true)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            height: '48px',
+            padding: '0 24px',
+            borderRadius: '24px',
+            border: 'none',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
+            fontSize: '14px',
+            fontWeight: 500,
+            marginBottom: '24px'
+          }}
+        >
+          <PlusOutlined style={{ fontSize: '24px' }} />
+          <span>Tạo</span>
+        </Button>
+
+        {/* Mini Calendar */}
+        <div style={{ marginBottom: '24px' }}>
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: '8px'
+          }}>
+            <Text strong style={{ fontSize: '14px' }}>
+              Tháng {selectedDate.format('M')}, {selectedDate.format('YYYY')}
+            </Text>
+            <div>
+              <Button
+                type="text"
+                size="small"
+                icon={<LeftOutlined />}
+                onClick={() => setSelectedDate(selectedDate.subtract(1, 'month'))}
+              />
+              <Button
+                type="text"
+                size="small"
+                icon={<RightOutlined />}
+                onClick={() => setSelectedDate(selectedDate.add(1, 'month'))}
+              />
+            </div>
+          </div>
+          <AntCalendar
+            fullscreen={false}
+            value={selectedDate}
+            onSelect={(date) => {
+              setSelectedDate(date)
+              setCurrentWeek(date)
+            }}
+            headerRender={() => null}
+          />
+        </div>
+
+        {/* Search */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          padding: '8px 12px',
+          background: '#f1f3f4',
+          borderRadius: '8px',
+          cursor: 'pointer'
+        }}>
+          <SearchOutlined style={{ color: '#5f6368' }} />
+          <Text style={{ color: '#5f6368', fontSize: '14px' }}>Tìm người</Text>
+        </div>
       </div>
 
-      <Space direction="vertical" size="large" style={{ width: '100%' }}>
-        <Card
-          extra={
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalVisible(true)}>
-              Tạo sự kiện
-            </Button>
-          }
-        >
-          <AntCalendar cellRender={dateCellRender} onSelect={(date) => setSelectedDate(date)} />
-        </Card>
+      {/* Main Content */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        {/* Week Header */}
+        <div style={{
+          display: 'flex',
+          borderBottom: '1px solid #dadce0',
+          background: 'white',
+          position: 'sticky',
+          top: 0,
+          zIndex: 10
+        }}>
+          {/* Time column header */}
+          <div style={{ width: '60px', flexShrink: 0 }}>
+            <div style={{
+              height: '84px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}>
+              <Button
+                type="text"
+                size="small"
+                icon={<LeftOutlined />}
+                onClick={() => setCurrentWeek(currentWeek.subtract(1, 'week'))}
+              />
+              <Button
+                type="text"
+                size="small"
+                icon={<RightOutlined />}
+                onClick={() => setCurrentWeek(currentWeek.add(1, 'week'))}
+              />
+            </div>
+          </div>
+          {/* Day headers */}
+          {weekDays.map((day, i) => {
+            const isToday = day.isSame(dayjs(), 'day')
+            return (
+              <div
+                key={i}
+                style={{
+                  flex: 1,
+                  textAlign: 'center',
+                  borderLeft: '1px solid #dadce0',
+                  padding: '8px 0'
+                }}
+              >
+                <div style={{
+                  fontSize: '11px',
+                  color: isToday ? '#1a73e8' : '#70757a',
+                  fontWeight: 500,
+                  marginBottom: '4px'
+                }}>
+                  {dayNames[i]}
+                </div>
+                <div style={{
+                  fontSize: '26px',
+                  fontWeight: 400,
+                  color: isToday ? 'white' : '#70757a',
+                  width: '46px',
+                  height: '46px',
+                  lineHeight: '46px',
+                  margin: '0 auto',
+                  borderRadius: '50%',
+                  background: isToday ? '#1a73e8' : 'transparent',
+                  cursor: 'pointer'
+                }}
+                  onClick={() => {
+                    setSelectedDate(day)
+                    setModalVisible(true)
+                    form.setFieldsValue({
+                      start_utc: day.hour(9),
+                      end_utc: day.hour(10)
+                    })
+                  }}
+                >
+                  {day.date()}
+                </div>
+              </div>
+            )
+          })}
+        </div>
 
-        {upcomingEvents.length > 0 && (
-          <Card title={<><ClockCircleOutlined /> Upcoming Events</>}>
-            <List
-              dataSource={upcomingEvents}
-              renderItem={(item) => (
-                <List.Item>
-                  <List.Item.Meta
-                    title={item.title}
-                    description={`${dayjs(item.start_utc).format('MMM DD, YYYY HH:mm')} - ${dayjs(item.end_utc).format('HH:mm')}`}
-                  />
-                  <Badge 
-                    status={item.status === 'planned' ? 'processing' : 'default'} 
-                    text={item.status || 'planned'} 
-                  />
-                </List.Item>
-              )}
-            />
-          </Card>
-        )}
-      </Space>
+        {/* Week Grid */}
+        <div style={{ flex: 1, overflow: 'auto', display: 'flex' }}>
+          {/* Time Column */}
+          <div style={{ width: '60px', flexShrink: 0 }}>
+            {Array.from({ length: 24 }, (_, i) => (
+              <div
+                key={i}
+                style={{
+                  height: '48px',
+                  borderBottom: '1px solid #dadce0',
+                  fontSize: '10px',
+                  color: '#70757a',
+                  textAlign: 'right',
+                  paddingRight: '8px',
+                  paddingTop: '-6px'
+                }}
+              >
+                {i === 0 ? '' : `${i.toString().padStart(2, '0')}:00`}
+              </div>
+            ))}
+          </div>
 
+          {/* Day Columns */}
+          {weekDays.map((day, dayIndex) => {
+            const dayEvents = getEventsForDay(day)
+            return (
+              <div
+                key={dayIndex}
+                style={{
+                  flex: 1,
+                  borderLeft: '1px solid #dadce0',
+                  position: 'relative',
+                  background: day.isSame(dayjs(), 'day') ? '#e8f0fe' : 'white'
+                }}
+              >
+                {/* Hour lines */}
+                {Array.from({ length: 24 }, (_, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      height: '48px',
+                      borderBottom: '1px solid #dadce0',
+                      cursor: 'pointer'
+                    }}
+                    onClick={() => {
+                      setSelectedDate(day)
+                      setModalVisible(true)
+                      form.setFieldsValue({
+                        start_utc: day.hour(i),
+                        end_utc: day.hour(i + 1)
+                      })
+                    }}
+                  />
+                ))}
+
+                {/* Events */}
+                {dayEvents.map((event, eventIndex) => {
+                  const startHour = dayjs(event.start_utc).hour()
+                  const startMinute = dayjs(event.start_utc).minute()
+                  const endHour = dayjs(event.end_utc).hour()
+                  const endMinute = dayjs(event.end_utc).minute()
+                  const top = startHour * 48 + (startMinute / 60) * 48
+                  const height = Math.max((endHour - startHour) * 48 + ((endMinute - startMinute) / 60) * 48, 24)
+                  const color = eventColors[eventIndex % eventColors.length]
+
+                  return (
+                    <div
+                      key={event.event_id}
+                      style={{
+                        position: 'absolute',
+                        top: `${top}px`,
+                        left: '2px',
+                        right: '2px',
+                        height: `${height}px`,
+                        background: color,
+                        borderRadius: '4px',
+                        padding: '4px 8px',
+                        color: 'white',
+                        fontSize: '12px',
+                        fontWeight: 500,
+                        overflow: 'hidden',
+                        cursor: 'pointer',
+                        zIndex: 5
+                      }}
+                      title={`${event.title}\n${dayjs(event.start_utc).format('HH:mm')} - ${dayjs(event.end_utc).format('HH:mm')}`}
+                    >
+                      <div style={{ fontWeight: 600 }}>{event.title}</div>
+                      <div style={{ fontSize: '10px', opacity: 0.9 }}>
+                        {dayjs(event.start_utc).format('HH:mm')} - {dayjs(event.end_utc).format('HH:mm')}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Create Event Modal */}
       <Modal
         title="Tạo sự kiện học tập"
         open={modalVisible}
@@ -153,24 +373,19 @@ const Calendar: React.FC = () => {
           form.resetFields()
         }}
         footer={null}
-        width={600}
+        width={500}
       >
         <Form form={form} layout="vertical" onFinish={onCreateEvent}>
           <Form.Item name="title" label="Tiêu đề" rules={[{ required: true, message: 'Vui lòng nhập tiêu đề!' }]}>
-            <Input placeholder="Ví dụ: Học React Hooks" />
+            <Input placeholder="Ví dụ: Học React Hooks" size="large" />
           </Form.Item>
 
           <Form.Item name="description" label="Mô tả">
-            <Input.TextArea rows={3} placeholder="Mô tả chi tiết về buổi học..." />
+            <Input.TextArea rows={2} placeholder="Mô tả chi tiết..." />
           </Form.Item>
 
           <Form.Item name="module_id" label="Bài học liên quan">
-            <Select
-              placeholder="Chọn bài học (tùy chọn)"
-              allowClear
-              showSearch
-              optionFilterProp="children"
-            >
+            <Select placeholder="Chọn bài học (tùy chọn)" allowClear showSearch optionFilterProp="children">
               {modules.map(m => (
                 <Select.Option key={m.module_id} value={m.module_id}>
                   {m.title} ({m.roadmap_title})
@@ -179,70 +394,34 @@ const Calendar: React.FC = () => {
             </Select>
           </Form.Item>
 
-          <Form.Item
-            name="start_utc"
-            label="Thời gian bắt đầu"
-            rules={[{ required: true, message: 'Vui lòng chọn thời gian!' }]}
-          >
-            <DatePicker 
-              showTime 
-              format="DD/MM/YYYY HH:mm"
-              style={{ width: '100%' }}
-              placeholder="Chọn ngày giờ bắt đầu"
-            />
-          </Form.Item>
+          <div style={{ display: 'flex', gap: '16px' }}>
+            <Form.Item name="start_utc" label="Bắt đầu" rules={[{ required: true }]} style={{ flex: 1 }}>
+              <DatePicker showTime format="DD/MM/YYYY HH:mm" style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="end_utc" label="Kết thúc" rules={[{ required: true }]} style={{ flex: 1 }}>
+              <DatePicker showTime format="DD/MM/YYYY HH:mm" style={{ width: '100%' }} />
+            </Form.Item>
+          </div>
 
-          <Form.Item
-            name="end_utc"
-            label="Thời gian kết thúc"
-            rules={[{ required: true, message: 'Vui lòng chọn thời gian!' }]}
-          >
-            <DatePicker 
-              showTime 
-              format="DD/MM/YYYY HH:mm"
-              style={{ width: '100%' }}
-              placeholder="Chọn ngày giờ kết thúc"
-            />
-          </Form.Item>
-
-          <Form.Item 
-            name="reminder_minutes" 
-            label={<><BellOutlined /> Nhắc nhở trước (phút)</>}
-            initialValue={15}
-          >
+          <Form.Item name="reminder_minutes" label={<><BellOutlined /> Nhắc nhở</>} initialValue={15}>
             <Select>
               <Select.Option value={5}>5 phút trước</Select.Option>
               <Select.Option value={15}>15 phút trước</Select.Option>
               <Select.Option value={30}>30 phút trước</Select.Option>
               <Select.Option value={60}>1 giờ trước</Select.Option>
-              <Select.Option value={120}>2 giờ trước</Select.Option>
-              <Select.Option value={1440}>1 ngày trước</Select.Option>
             </Select>
           </Form.Item>
 
-          <Form.Item>
-            <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
-              <Button onClick={() => setModalVisible(false)}>Hủy</Button>
-              <Button type="primary" htmlType="submit">
-                Tạo sự kiện
-              </Button>
-            </Space>
-          </Form.Item>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+            <Button onClick={() => setModalVisible(false)}>Hủy</Button>
+            <Button type="primary" htmlType="submit" style={{ background: '#1a73e8' }}>
+              Lưu
+            </Button>
+          </div>
         </Form>
       </Modal>
-      {/* Floating action button for mobile/desktop discoverability */}
-      <div style={{ position: 'fixed', right: 24, bottom: 24, zIndex: 1200 }}>
-        <Button
-          type="primary"
-          shape="circle"
-          size="large"
-          icon={<PlusOutlined />}
-          onClick={() => setModalVisible(true)}
-          title="Tạo sự kiện"
-        />
-      </div>
-</div>
+    </div>
   )
-  }
+}
 
 export default Calendar

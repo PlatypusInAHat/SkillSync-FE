@@ -55,12 +55,12 @@ const Roadmaps: React.FC = () => {
   const handleViewDetails = async (roadmap: Roadmap) => {
     try {
       setSelectedRoadmap(roadmap)
-      
+
       // Fetch modules
       const modulesRes = await api.get(`/api/roadmaps/${roadmap.roadmap_id}/modules`)
       const modulesData = modulesRes.data?.data || modulesRes.data || []
       setModules(Array.isArray(modulesData) ? modulesData.sort((a: Module, b: Module) => a.order_index - b.order_index) : [])
-      
+
       setModalVisible(true)
     } catch (err: any) {
       message.error('Failed to load roadmap details')
@@ -82,56 +82,145 @@ const Roadmaps: React.FC = () => {
 
   return (
     <div>
-      <div style={{ marginBottom: 24 }}>
-        <Title level={2}>Learning Roadmaps</Title>
-        <Paragraph>Choose your learning path and start your journey</Paragraph>
+      <div style={{
+        padding: '48px 50px 32px',
+        background: 'linear-gradient(180deg, #fafafa 0%, #ffffff 100%)',
+        borderBottom: '1px solid #e2e8f0'
+      }}>
+        <Title level={2} style={{
+          fontSize: '42px',
+          fontWeight: 800,
+          background: 'linear-gradient(135deg, #667eea, #764ba2)',
+          WebkitBackgroundClip: 'text',
+          WebkitTextFillColor: 'transparent',
+          backgroundClip: 'text',
+          fontFamily: 'Poppins, sans-serif',
+          marginBottom: '12px'
+        }}>Learning Roadmaps</Title>
+        <Paragraph style={{
+          fontSize: '17px',
+          color: '#718096',
+          marginBottom: 0
+        }}>Choose your learning path and start your journey</Paragraph>
       </div>
 
-      {items.length === 0 ? (
-        <Empty description="No roadmaps available" />
-      ) : (
-        <Row gutter={[16, 16]}>
-          {items.map((item) => (
-            <Col xs={24} sm={12} lg={8} key={item.roadmap_id}>
-              <Card
-                hoverable
-                cover={
-                  item.image_url ? (
-                    <img
-                      alt={item.title}
-                      src={item.image_url}
-                      style={{ height: 200, objectFit: 'cover', width: '100%' }}
-                      onError={(e) => {
-                        // Fallback to icon if image fails to load
-                        e.currentTarget.style.display = 'none'
-                        e.currentTarget.parentElement!.innerHTML = `<div style="height: 200px; background: #f0f0f0; display: flex; align-items: center; justify-content: center;"><span style="font-size: 48px; color: #1890ff;">📚</span></div>`
-                      }}
-                    />
-                  ) : (
-                    <div style={{ height: 200, background: '#f0f0f0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <BookOutlined style={{ fontSize: 48, color: '#1890ff' }} />
-                    </div>
-                  )
-                }
-                actions={[
-                  <Button type="link" onClick={() => handleViewDetails(item)}>View Details</Button>,
-                ]}
-              >
-                <Card.Meta
-                  title={item.title}
-                  description={
-                    <Space direction="vertical" style={{ width: '100%' }}>
-                      <div>{item.description || 'No description available'}</div>
-                      {item.category && <Tag color="blue">{item.category}</Tag>}
-                      {item.status === 'published' && <Tag color="green">Published</Tag>}
-                    </Space>
+      <div style={{ padding: '40px 50px' }}>
+
+        {items.length === 0 ? (
+          <Empty description="No roadmaps available" />
+        ) : (
+          <Row gutter={[16, 16]}>
+            {items.map((item) => (
+              <Col xs={24} sm={12} lg={8} key={item.roadmap_id}>
+                <Card
+                  hoverable
+                  cover={
+                    item.image_url ? (
+                      <div style={{ position: 'relative', overflow: 'hidden', height: 220 }}>
+                        <img
+                          alt={item.title}
+                          src={item.image_url}
+                          style={{ height: '100%', objectFit: 'cover', width: '100%', transition: 'transform 0.4s ease' }}
+                          onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.1)'}
+                          onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none'
+                            e.currentTarget.parentElement!.innerHTML = `<div style="height: 220px; background: linear-gradient(135deg, #667eea, #764ba2); display: flex; align-items: center; justify-content: center;"><span style="font-size: 64px;">📚</span></div>`
+                          }}
+                        />
+                        <div style={{
+                          position: 'absolute',
+                          bottom: 0,
+                          left: 0,
+                          right: 0,
+                          height: '50%',
+                          background: 'linear-gradient(to top, rgba(0,0,0,0.6), transparent)',
+                          pointerEvents: 'none'
+                        }} />
+                      </div>
+                    ) : (
+                      <div style={{
+                        height: 220,
+                        background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}>
+                        <BookOutlined style={{ fontSize: 64, color: 'white' }} />
+                      </div>
+                    )
                   }
-                />
-              </Card>
-            </Col>
-          ))}
-        </Row>
-      )}
+                  style={{
+                    borderRadius: '16px',
+                    overflow: 'hidden',
+                    border: '1px solid #e2e8f0',
+                    transition: 'all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                    height: '100%'
+                  }}
+                  bodyStyle={{ padding: '20px' }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform = 'translateY(-8px)'
+                    e.currentTarget.style.boxShadow = '0 12px 40px rgba(102, 126, 234, 0.25)'
+                    e.currentTarget.style.borderColor = '#667eea'
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = 'translateY(0)'
+                    e.currentTarget.style.boxShadow = 'none'
+                    e.currentTarget.style.borderColor = '#e2e8f0'
+                  }}
+                  actions={[
+                    <Button
+                      type="link"
+                      onClick={() => handleViewDetails(item)}
+                      style={{
+                        color: '#667eea',
+                        fontWeight: 600,
+                        fontSize: '15px'
+                      }}
+                    >View Details →</Button>,
+                  ]}
+                >
+                  <Card.Meta
+                    title={<span style={{
+                      fontSize: '18px',
+                      fontWeight: 700,
+                      color: '#2d3748',
+                      fontFamily: 'Poppins, sans-serif'
+                    }}>{item.title}</span>}
+                    description={
+                      <Space direction="vertical" style={{ width: '100%' }} size="small">
+                        <div style={{
+                          color: '#718096',
+                          fontSize: '14px',
+                          lineHeight: 1.6,
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden'
+                        }}>{item.description || 'No description available'}</div>
+                        <div>
+                          {item.category && <Tag color="blue" style={{
+                            borderRadius: '6px',
+                            padding: '2px 10px',
+                            fontSize: '12px',
+                            fontWeight: 600
+                          }}>{item.category}</Tag>}
+                          {item.status === 'published' && <Tag color="green" style={{
+                            borderRadius: '6px',
+                            padding: '2px 10px',
+                            fontSize: '12px',
+                            fontWeight: 600
+                          }}>Published</Tag>}
+                        </div>
+                      </Space>
+                    }
+                  />
+                </Card>
+              </Col>
+            ))}
+          </Row>
+        )}
+      </div>
 
       <Modal
         title={
@@ -164,7 +253,7 @@ const Roadmaps: React.FC = () => {
 
             <div>
               <Title level={4}>📚 Danh sách bài học ({modules.length} bài)</Title>
-              
+
               {modules.length === 0 ? (
                 <Empty description="Chưa có bài học nào" />
               ) : (
